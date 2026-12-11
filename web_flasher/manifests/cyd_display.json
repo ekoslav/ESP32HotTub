@@ -1,0 +1,16 @@
+{
+  "name": "Hot Tub WiFi CYD Display",
+  "version": "HTC_CYD_202612110808",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        { "path": "../firmware/cyd_display/bootloader.bin", "offset": 4096 },
+        { "path": "../firmware/cyd_display/partitions.bin", "offset": 32768 },
+        { "path": "../firmware/cyd_display/boot_app0.bin", "offset": 57344 },
+        { "path": "../firmware/cyd_display/firmware.bin", "offset": 65536 }
+      ]
+    }
+  ]
+}

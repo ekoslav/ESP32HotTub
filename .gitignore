@@ -1,0 +1,16 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+
+# Build / Toolchain artifacts (keep web_flasher/firmware/**/*.bin)
+build/
+.pio/
+*.o
+*.d
+*.elf
+*.map
+*.lst

@@ -1,0 +1,16 @@
+{
+  "name": "Hot Tub Top Controller",
+  "version": "HTC_TOP_PENDING_BUILD",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        { "path": "../firmware/switch_top_controller/bootloader.bin", "offset": 4096 },
+        { "path": "../firmware/switch_top_controller/partitions.bin", "offset": 32768 },
+        { "path": "../firmware/switch_top_controller/boot_app0.bin", "offset": 57344 },
+        { "path": "../firmware/switch_top_controller/firmware.bin", "offset": 65536 }
+      ]
+    }
+  ]
+}

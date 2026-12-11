@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hot Tub System — ESP32 Web Flasher</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #26354d;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 660px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    p { color: var(--muted); line-height: 1.5; margin: 0 0 18px; }
+    .targets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .target-btn {
+      text-align: left;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .target-btn:hover { background: var(--card-hover); }
+    .target-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .target-btn .title { font-weight: 600; font-size: 0.96rem; display: block; }
+    .target-btn .sub { color: var(--muted); font-size: 0.8rem; margin-top: 4px; display: block; }
+    .meta {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+    }
+    .meta div { margin: 4px 0; }
+    .meta strong { color: var(--accent); }
+    .notice {
+      display: none;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid var(--warn);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    esp-web-install-button {
+      --esp-tools-button-color: #0284c7;
+      --esp-tools-button-text-color: #ffffff;
+    }
+    .steps {
+      margin: 16px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+    code {
+      background: rgba(15, 23, 42, 0.8);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #e2e8f0;
+    }
+  </style>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <main class="card">
+    <h1>Hot Tub System — ESP32 Web Flasher</h1>
+    <p>Select the controller module below to flash initial firmware over USB from Chrome or Edge.</p>
+
+    <div id="httpsNotice" class="notice">
+      WebSerial requires <strong>HTTPS</strong> or <code>localhost</code>. Host this folder on an HTTPS server to enable USB flashing.
+    </div>
+
+    <div id="serialNotice" class="notice">
+      Your browser does not support WebSerial. Please use desktop <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.
+    </div>
+
+    <div class="targets" id="targetGrid"></div>
+
+    <div class="meta">
+      <div>Module: <strong id="fwName">-</strong></div>
+      <div>Target Chip: <strong id="fwChip">ESP32</strong></div>
+      <div>Firmware Version: <strong id="fwVersion">Loading...</strong></div>
+      <div>Manifest: <code id="fwManifest">-</code></div>
+    </div>
+
+    <div class="actions">
+      <esp-web-install-button id="installBtn" manifest="./manifests/main_controller.json"></esp-web-install-button>
+    </div>
+
+    <ol class="steps">
+      <li>Select the target module above and connect that ESP32 board via USB.</li>
+      <li>Click <strong>Install</strong> and choose the USB-UART serial port.</li>
+      <li>If the board does not auto-reset into bootloader mode, hold <code>BOOT</code> while clicking <strong>Install</strong>.</li>
+      <li>After initial flashing, use WiFi OTA for subsequent updates.</li>
+    </ol>
+  </main>
+
+  <script>
+    const TARGETS = [
+      {
+        id: 'main_controller',
+        name: 'Main Controller',
+        desc: 'Balboa EL2000 ESP32-WROOM-32',
+        manifest: './manifests/main_controller.json'
+      },
+      {
+        id: 'switch_top_controller',
+        name: 'Top Controller',
+        desc: 'Wired UART2 / ESP-NOW topside',
+        manifest: './manifests/switch_top_controller.json'
+      },
+      {
+        id: 'cyd_display',
+        name: 'WiFi CYD Display',
+        desc: 'ESP32 Cheap Yellow Display',
+        manifest: './manifests/cyd_display.json'
+      }
+    ];
+
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+      document.getElementById('httpsNotice').style.display = 'block';
+    }
+    if (!('serial' in navigator)) {
+      document.getElementById('serialNotice').style.display = 'block';
+    }
+
+    const grid = document.getElementById('targetGrid');
+    const installBtn = document.getElementById('installBtn');
+
+    function selectTarget(target) {
+      document.querySelectorAll('.target-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.id === target.id);
+      });
+      installBtn.setAttribute('manifest', target.manifest);
+      document.getElementById('fwName').textContent = target.name;
+      document.getElementById('fwManifest').textContent = target.manifest;
+      document.getElementById('fwVersion').textContent = 'Loading...';
+
+      fetch(target.manifest)
+        .then(r => r.json())
+        .then(m => {
+          document.getElementById('fwVersion').textContent = m.version || 'Unknown';
+          const chip = (m.builds && m.builds[0] && m.builds[0].chipFamily) ? m.builds[0].chipFamily : 'ESP32';
+          document.getElementById('fwChip').textContent = chip;
+        })
+        .catch(() => {
+          document.getElementById('fwVersion').textContent = 'Unavailable';
+        });
+    }
+
+    TARGETS.forEach((t, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'target-btn' + (idx === 0 ? ' active' : '');
+      btn.dataset.id = t.id;
+      btn.innerHTML = `<span class="title">${t.name}</span><span class="sub">${t.desc}</span>`;
+      btn.addEventListener('click', () => selectTarget(t));
+      grid.appendChild(btn);
+    });
+
+    selectTarget(TARGETS[0]);
+  </script>
+</body>
+</html>
