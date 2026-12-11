@@ -124,5 +124,5 @@ Triggered automatically when water drops to `≤ 4.0°C`:
 ## 5. USB Web Flasher
 
 If you need to flash a blank or unbootable ESP32 over USB without installing Arduino tools:
-1. Open [web_flasher/index.html](file:///home/eki/Documents/Projects/HotTub/web_flasher/index.html) in Chrome or Edge (Web Serial requires HTTPS or `localhost`).
+1. Open the live Web Flasher at **https://ekoslav.github.io/ESP32HotTub/web_flasher/** (or local [web_flasher/index.html](file:///home/eki/Documents/Projects/HotTub/web_flasher/index.html)) in Chrome or Edge.
 2. Select **Main Controller** or **CYD Display**, click **Connect**, choose `/dev/ttyUSB0` (or COM port), and flash.

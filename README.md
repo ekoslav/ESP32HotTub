@@ -8,7 +8,7 @@ A modular, safety-first ESP32 hot tub control system replacing a Balboa EL2000 s
 | --- | --- | --- | --- |
 | **Main Controller** | [main_controller/](file:///home/eki/Documents/Projects/HotTub/main_controller) | ESP32-WROOM-32 | Relay control, dual NTC temperature sensing, safety lockouts, heater FSM, TOU/filter scheduler, Web UI, WebSocket, Syslog, ESP-NOW bridge, OTA |
 | **CYD Remote Display** | [cyd_display/](file:///home/eki/Documents/Projects/HotTub/cyd_display) | ESP32-2432S028R (2.8" ILI9341 + XPT2046) | Local/wireless touchscreen UI, emergency & freeze alerts, audible alarm, LDR auto-brightness, night sleep, CYD Web Settings & OTA |
-| **Web Flasher** | [web_flasher/](file:///home/eki/Documents/Projects/HotTub/web_flasher) | Browser (Web Serial / ESP Web Tools) | Zero-install USB flashing portal for prebuilt `.bin` firmware images |
+| **Web Flasher** | [web_flasher/](file:///home/eki/Documents/Projects/HotTub/web_flasher) | Browser (Web Serial / ESP Web Tools) | Zero-install USB flashing portal ([Live GitHub Pages Flasher](https://ekoslav.github.io/ESP32HotTub/web_flasher/)) |
 
 ## Key Features
 
