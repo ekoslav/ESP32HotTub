@@ -38,12 +38,20 @@ arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/t
 python3 ~/.arduino15/packages/esp32/hardware/esp32/3.3.10/tools/espota.py -i 192.168.6.131 -p 3232 -f /tmp/mc_build/main_controller.ino.bin
 ```
 
-### CYD Display
+### CYD Display (`ESP32-2432S028R` & `ESP32-2432S032C`)
 ```bash
+# 2.8" Resistive (ESP32-2432S028R, default):
 arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs --build-path /tmp/cyd_build cyd_display
 cp /tmp/cyd_build/cyd_display.ino.bin web_flasher/firmware/cyd_display/firmware.bin
+
+# 3.2" Capacitive (ESP32-2432S032C):
+arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs \
+  --build-property "compiler.cpp.extra_flags=-DBOARD_CYD_32_CAPACITIVE" \
+  --build-path /tmp/cyd32_build cyd_display
+cp /tmp/cyd32_build/cyd_display.ino.bin web_flasher/firmware/cyd_display_32c/firmware.bin
+
 # USB flash:
-arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/ttyUSB0 --input-dir /tmp/cyd_build cyd_display
+arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/ttyUSB0 --input-dir /tmp/cyd32_build cyd_display
 ```
 
 ## Documentation Index
@@ -75,19 +83,16 @@ arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/t
 | `16` | Input (UART2) | Top Controller `UART2 RX` | `115200` baud wired link |
 | `17` | Output (UART2) | Top Controller `UART2 TX` | `115200` baud wired link |
 
-### CYD Display (`ESP32-2432S028R` — [config.h](file:///home/eki/Documents/Projects/HotTub/cyd_display/config.h) & [touch_xpt2046.cpp](file:///home/eki/Documents/Projects/HotTub/cyd_display/touch_xpt2046.cpp))
+### CYD Display (`ESP32-2432S028R` / `ESP32-2432S032C` — [config.h](file:///home/eki/Documents/Projects/HotTub/cyd_display/config.h) & [touch_xpt2046.cpp](file:///home/eki/Documents/Projects/HotTub/cyd_display/touch_xpt2046.cpp))
 
-| GPIO | Function | Notes |
+| GPIO | Function (`S028R` / `S032C`) | Notes |
 | --- | --- | --- |
-| `21` | TFT Backlight (`PWM`) | `ledcAttach` (5 kHz, 8-bit) after `tft.init()` |
+| `21` / `27` | TFT Backlight (`PWM`) | `GPIO 21` on `S028R`, `GPIO 27` on `S032C` (`ledcAttach` after `tft.init()`) |
 | `26` | Onboard Speaker | `tone()` / `noTone()` touch & emergency alarm |
 | `34` | Onboard LDR Light Sensor | `ADC_11db` for auto-brightness |
-| `25` | Touch `XPT2046 CLK` | Dedicated `VSPI` bus |
-| `39` | Touch `XPT2046 MISO` | Dedicated `VSPI` bus |
-| `32` | Touch `XPT2046 MOSI` | Dedicated `VSPI` bus |
-| `33` | Touch `XPT2046 CS` | Dedicated `VSPI` bus |
-| `36` | Touch `XPT2046 IRQ` | Touch interrupt input |
-| `12, 13, 14, 15, 2` | Onboard `ILI9341` TFT (`HSPI`) | `MISO=12, MOSI=13, SCLK=14, CS=15, DC=2` |
+| `25, 39, 32, 33, 36` | `S028R` Touch (`XPT2046` VSPI) | `CLK=25, MISO=39, MOSI=32, CS=33, IRQ=36` |
+| `33, 32, 25, 21` | `S032C` Touch (`GT911` I²C) | `SDA=33, SCL=32, RST=25, INT=21` (`bb_captouch`) |
+| `12, 13, 14, 15, 2` | Onboard TFT (`HSPI`) | `MISO=12, MOSI=13, SCLK=14, CS=15, DC=2` (`ILI9341` / `ST7789`) |
 
 *(For the planned **Switch Top Controller** pinout, see [switch_top_controller/README.md](file:///home/eki/Documents/Projects/HotTub/switch_top_controller/README.md).)*
 

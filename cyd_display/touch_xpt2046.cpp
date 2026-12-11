@@ -1,4 +1,32 @@
 #include "touch_xpt2046.h"
+#include "config.h"
+
+#if defined(BOARD_CYD_32_CAPACITIVE)
+#include <bb_captouch.h>
+
+static BBCapTouch s_bbct;
+
+void touchInit() {
+  s_bbct.init(GT911_SDA, GT911_SCL, GT911_RST, GT911_INT);
+  s_bbct.setOrientation(90, 240, 320);
+}
+
+void touchSetRotation(bool rotated180) {
+  s_bbct.setOrientation(rotated180 ? 270 : 90, 240, 320);
+}
+
+bool touchRead(bool rotated180, uint16_t& xOut, uint16_t& yOut) {
+  (void)rotated180;
+  TOUCHINFO ti;
+  if (s_bbct.getSamples(&ti) && ti.count > 0) {
+    xOut = static_cast<uint16_t>(constrain(static_cast<int>(ti.x[0]), 0, 319));
+    yOut = static_cast<uint16_t>(constrain(static_cast<int>(ti.y[0]), 0, 239));
+    return true;
+  }
+  return false;
+}
+
+#else
 #include <SPI.h>
 
 // ESP32-2432S028R (CYD) XPT2046 pins (separate VSPI bus from TFT HSPI)
@@ -22,6 +50,10 @@ void touchInit() {
   digitalWrite(TOUCH_CS, HIGH);
   pinMode(TOUCH_IRQ, INPUT);
   s_touchSpi.begin(TOUCH_CLK, TOUCH_MISO, TOUCH_MOSI, TOUCH_CS);
+}
+
+void touchSetRotation(bool rotated180) {
+  (void)rotated180;
 }
 
 bool touchRead(bool rotated180, uint16_t& xOut, uint16_t& yOut) {
@@ -63,3 +95,4 @@ bool touchRead(bool rotated180, uint16_t& xOut, uint16_t& yOut) {
   yOut = static_cast<uint16_t>(y);
   return true;
 }
+#endif

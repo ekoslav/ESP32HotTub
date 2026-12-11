@@ -70,11 +70,18 @@ python3 ~/.arduino15/packages/esp32/hardware/esp32/3.3.10/tools/espota.py \
 
 ### Compile & Flash `cyd_display`
 ```bash
+# 2.8" Resistive (ESP32-2432S028R, default):
 arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs --build-path /tmp/cyd_build cyd_display
 cp /tmp/cyd_build/cyd_display.ino.bin web_flasher/firmware/cyd_display/firmware.bin
 
+# 3.2" Capacitive (ESP32-2432S032C):
+arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs \
+  --build-property "compiler.cpp.extra_flags=-DBOARD_CYD_32_CAPACITIVE" \
+  --build-path /tmp/cyd32_build cyd_display
+cp /tmp/cyd32_build/cyd_display.ino.bin web_flasher/firmware/cyd_display_32c/firmware.bin
+
 # USB flash:
-arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/ttyUSB0 --input-dir /tmp/cyd_build cyd_display
+arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/ttyUSB0 --input-dir /tmp/cyd32_build cyd_display
 ```
 
 ### Reading CYD Serial Without Resetting

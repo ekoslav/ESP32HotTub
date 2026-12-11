@@ -2,8 +2,25 @@
 
 #define CYD_FIRMWARE_VERSION "HTC_CYD_202612110808"
 
-// Backlight, Speaker & LDR pins on ESP32-2432S028
-#define PIN_TFT_BL 21
+// Board Profile Selection (default: ESP32-2432S028R 2.8" Resistive)
+// Build for 3.2" Capacitive with: -DBOARD_CYD_32_CAPACITIVE
+#if !defined(BOARD_CYD_32_CAPACITIVE) && !defined(BOARD_CYD_28_RESISTIVE)
+#define BOARD_CYD_28_RESISTIVE 1
+#endif
+
+// Backlight, Speaker & LDR pins
+#if defined(BOARD_CYD_32_CAPACITIVE)
+  #define CYD_BOARD_NAME "ESP32-2432S032C (3.2\" CapTouch)"
+  #define PIN_TFT_BL 27
+  #define GT911_SDA  33
+  #define GT911_SCL  32
+  #define GT911_RST  25
+  #define GT911_INT  21
+#else
+  #define CYD_BOARD_NAME "ESP32-2432S028R (2.8\" ResTouch)"
+  #define PIN_TFT_BL 21
+#endif
+
 #define PIN_CYD_SPEAKER 26
 #define PIN_CYD_LDR 34
 

@@ -46,6 +46,7 @@ static const char* transportLabel(TransportMode m) {
 
 void uiApplyRotationAndBrightness(TFT_eSPI& tft, const CydConfig& cfg) {
   tft.setRotation(cfg.rotated180 ? 3 : 1);
+  touchSetRotation(cfg.rotated180);
   ledcWrite(PIN_TFT_BL, cfg.brightness);
   s_mainStaticDrawn = false;
   s_emergStaticDrawn = false;
@@ -322,12 +323,38 @@ static void drawWifiScanScreen(TFT_eSPI& tft) {
   tft.drawString("NEXT", 267, 220, 2);
 }
 
+#if defined(BOARD_CYD_32_CAPACITIVE)
+static void initDisplayST7789(TFT_eSPI& tft, bool bgr, bool invert) {
+  tft.startWrite();
+  tft.writecommand(0x11); delay(120);
+  tft.writecommand(0x13);
+  tft.writecommand(0x36);
+  tft.writedata((0x20 | 0x40) | (bgr ? 0x08 : 0x00));
+  tft.writecommand(0x3A); tft.writedata(0x55); delay(10);
+  tft.writecommand(0xB2); tft.writedata(0x0C); tft.writedata(0x0C); tft.writedata(0x00); tft.writedata(0x33); tft.writedata(0x33);
+  tft.writecommand(0xB7); tft.writedata(0x35);
+  tft.writecommand(0xBB); tft.writedata(0x28);
+  tft.writecommand(0xC0); tft.writedata(0x0C);
+  tft.writecommand(0xC2); tft.writedata(0x01); tft.writedata(0xFF);
+  tft.writecommand(0xC3); tft.writedata(0x10);
+  tft.writecommand(0xC4); tft.writedata(0x20);
+  tft.writecommand(0xC6); tft.writedata(0x0F);
+  tft.writecommand(0xD0); tft.writedata(0xA4); tft.writedata(0xA1);
+  tft.writecommand(invert ? 0x21 : 0x20);
+  tft.writecommand(0x29); delay(50);
+  tft.endWrite();
+}
+#endif
+
 void uiInit(TFT_eSPI& tft, const CydConfig& cfg) {
   pinMode(PIN_CYD_SPEAKER, OUTPUT);
   noTone(PIN_CYD_SPEAKER);
   analogSetPinAttenuation(PIN_CYD_LDR, ADC_11db);
   tft.init();
-  ledcAttach(PIN_TFT_BL, 5000, 8);  // Must be AFTER tft.init() so TFT_eSPI doesn't overwrite GPIO 21 matrix
+#if defined(BOARD_CYD_32_CAPACITIVE)
+  initDisplayST7789(tft, true, true);
+#endif
+  ledcAttach(PIN_TFT_BL, 5000, 8);  // Must be AFTER tft.init() so TFT_eSPI doesn't overwrite BL pin matrix
   touchInit();
   uiApplyRotationAndBrightness(tft, cfg);
   s_screen = CydScreen::MAIN;
