@@ -51,3 +51,27 @@ arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/t
 - **[User Manual](file:///home/eki/Documents/Projects/HotTub/USER_MANUAL.md)** — Operation, CYD touchscreen guide, Web UI settings, schedules, emergency handling, and troubleshooting.
 - **[AI Agent Architecture & Maintenance Guide](file:///home/eki/Documents/Projects/HotTub/AI_AGENT_GUIDE.md)** — Codebase architecture, FreeRTOS/SPI/AsyncTCP invariants, build/flash workflows, and simulation testing.
 - **[Legacy / Reference Docs](file:///home/eki/Documents/Projects/HotTub/documents/README.md)** — Initial specifications and function reference.
+
+---
+
+## Interface Renderings
+
+### Main Controller Web UI
+
+| Control (`/`) | 48-Hour Graph (`/graph`) |
+| --- | --- |
+| ![Main Controller Control](documents/images/web_control.png) | ![Main Controller Graph](documents/images/web_graph.png) |
+
+| Configuration (`/settings`) | System & OTA (`/system`) |
+| --- | --- |
+| ![Main Controller Settings](documents/images/web_settings.png) | ![Main Controller System](documents/images/web_system.png) |
+
+### CYD Touchscreen Display (`320×240`)
+
+| Main Screen | Settings & Control |
+| --- | --- |
+| ![CYD Main Screen](documents/images/cyd_main.png) | ![CYD Settings Screen](documents/images/cyd_settings.png) |
+
+| Emergency Lockout | Freeze Warning |
+| --- | --- |
+| ![CYD Emergency Screen](documents/images/cyd_emergency.png) | ![CYD Freeze Warning Screen](documents/images/cyd_freeze.png) |
