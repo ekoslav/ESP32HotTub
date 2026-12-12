@@ -80,6 +80,12 @@ arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs \
   --build-path /tmp/cyd32_build cyd_display
 cp /tmp/cyd32_build/cyd_display.ino.bin web_flasher/firmware/cyd_display_32c/firmware.bin
 
+# ESP32-S3 2.8" Capacitive (FBBA0125-002 / ES3C28P):
+arduino-cli compile --fqbn esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=min_spiffs,PSRAM=opi,USBMode=hwcdc,CDCOnBoot=cdc \
+  --build-property "compiler.cpp.extra_flags=-DBOARD_CYD_S3_28C -DUSER_SETUP_LOADED=1 -DILI9341_DRIVER=1 -DTFT_MISO=13 -DTFT_MOSI=11 -DTFT_SCLK=12 -DTFT_CS=10 -DTFT_DC=46 -DTFT_RST=-1 -DLOAD_GLCD=1 -DLOAD_FONT2=1 -DLOAD_FONT4=1 -DSMOOTH_FONT=1 -DSPI_FREQUENCY=40000000" \
+  --build-path /tmp/cyds3_build cyd_display
+cp /tmp/cyds3_build/cyd_display.ino.bin web_flasher/firmware/cyd_display_s3_28c/firmware.bin
+
 # USB flash:
 arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/ttyUSB0 --input-dir /tmp/cyd32_build cyd_display
 ```

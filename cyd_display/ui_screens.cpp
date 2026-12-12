@@ -354,11 +354,14 @@ static uint32_t s_toneEndMs = 0;
 static bool s_toneActive = false;
 
 static void speakerStopTone() {
+#ifdef PIN_CYD_SPEAKER
   ledcWrite(PIN_CYD_SPEAKER, 0);
+#endif
   s_toneActive = false;
 }
 
 static void speakerPlayTone(uint32_t freqHz, uint32_t durationMs, uint8_t volLevel) {
+#ifdef PIN_CYD_SPEAKER
   static const uint8_t kVolDuty[] = {0, 3, 8, 20, 52, 128};
   uint8_t duty = kVolDuty[min<uint8_t>(volLevel, 5)];
   if (duty == 0) {
@@ -369,6 +372,9 @@ static void speakerPlayTone(uint32_t freqHz, uint32_t durationMs, uint8_t volLev
   ledcWrite(PIN_CYD_SPEAKER, duty);
   s_toneEndMs = millis() + durationMs;
   s_toneActive = true;
+#else
+  (void)freqHz; (void)durationMs; (void)volLevel;
+#endif
 }
 
 static void speakerUpdate(uint32_t nowMs) {
@@ -378,12 +384,18 @@ static void speakerUpdate(uint32_t nowMs) {
 }
 
 void uiInit(TFT_eSPI& tft, const CydConfig& cfg) {
+#ifdef PIN_CYD_SPEAKER
   ledcAttach(PIN_CYD_SPEAKER, 1400, 8);
+#endif
   speakerStopTone();
+#ifdef PIN_CYD_LDR
   analogSetPinAttenuation(PIN_CYD_LDR, ADC_11db);
+#endif
   tft.init();
 #if defined(BOARD_CYD_32_CAPACITIVE)
   initDisplayST7789(tft, true, true);
+#elif defined(BOARD_CYD_S3_28C)
+  tft.invertDisplay(true);
 #endif
   ledcAttach(PIN_TFT_BL, 5000, 8);  // Must be AFTER tft.init() so TFT_eSPI doesn't overwrite BL pin matrix
   touchInit();
@@ -598,6 +610,7 @@ void uiUpdate(uint32_t nowMs, TFT_eSPI& tft, CydConfig& cfg, TubStatus& status) 
     }
   }
 
+#ifdef PIN_CYD_LDR
   // LDR auto-brightness when awake
   if (cfg.autoBrightness && !s_backlightSleeping && (nowMs - s_lastLdrMs >= 500)) {
     s_lastLdrMs = nowMs;
@@ -607,6 +620,7 @@ void uiUpdate(uint32_t nowMs, TFT_eSPI& tft, CydConfig& cfg, TubStatus& status) 
     int targetPwm = map(constrain(static_cast<int>(s_ldrSmoothMv), 200, 2600), 200, 2600, 255, 22);
     ledcWrite(PIN_TFT_BL, static_cast<uint8_t>(targetPwm));
   }
+#endif
 
   uint16_t tx = 0, ty = 0;
   if (!touchRead(cfg.rotated180, tx, ty)) return;

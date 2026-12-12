@@ -38,7 +38,7 @@ arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/t
 python3 ~/.arduino15/packages/esp32/hardware/esp32/3.3.10/tools/espota.py -i 192.168.6.131 -p 3232 -f /tmp/mc_build/main_controller.ino.bin
 ```
 
-### CYD Display (`ESP32-2432S028R` & `ESP32-2432S032C`)
+### CYD Display (`ESP32-2432S028R`, `ESP32-2432S032C`, & `ESP32-S3 FBBA0125-002`)
 ```bash
 # 2.8" Resistive (ESP32-2432S028R, default):
 arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs --build-path /tmp/cyd_build cyd_display
@@ -49,6 +49,12 @@ arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs \
   --build-property "compiler.cpp.extra_flags=-DBOARD_CYD_32_CAPACITIVE" \
   --build-path /tmp/cyd32_build cyd_display
 cp /tmp/cyd32_build/cyd_display.ino.bin web_flasher/firmware/cyd_display_32c/firmware.bin
+
+# ESP32-S3 2.8" Capacitive (FBBA0125-002 / ES3C28P):
+arduino-cli compile --fqbn esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=min_spiffs,PSRAM=opi,USBMode=hwcdc,CDCOnBoot=cdc \
+  --build-property "compiler.cpp.extra_flags=-DBOARD_CYD_S3_28C -DUSER_SETUP_LOADED=1 -DILI9341_DRIVER=1 -DTFT_MISO=13 -DTFT_MOSI=11 -DTFT_SCLK=12 -DTFT_CS=10 -DTFT_DC=46 -DTFT_RST=-1 -DLOAD_GLCD=1 -DLOAD_FONT2=1 -DLOAD_FONT4=1 -DSMOOTH_FONT=1 -DSPI_FREQUENCY=40000000" \
+  --build-path /tmp/cyds3_build cyd_display
+cp /tmp/cyds3_build/cyd_display.ino.bin web_flasher/firmware/cyd_display_s3_28c/firmware.bin
 
 # USB flash:
 arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/ttyUSB0 --input-dir /tmp/cyd32_build cyd_display
@@ -83,16 +89,18 @@ arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/t
 | `16` | Input (UART2) | Top Controller `UART2 RX` | `115200` baud wired link |
 | `17` | Output (UART2) | Top Controller `UART2 TX` | `115200` baud wired link |
 
-### CYD Display (`ESP32-2432S028R` / `ESP32-2432S032C` — [config.h](file:///home/eki/Documents/Projects/HotTub/cyd_display/config.h) & [touch_xpt2046.cpp](file:///home/eki/Documents/Projects/HotTub/cyd_display/touch_xpt2046.cpp))
+### CYD Display (`ESP32-2432S028R` / `ESP32-2432S032C` / `ESP32-S3 FBBA0125-002` — [config.h](file:///home/eki/Documents/Projects/HotTub/cyd_display/config.h) & [touch_xpt2046.cpp](file:///home/eki/Documents/Projects/HotTub/cyd_display/touch_xpt2046.cpp))
 
-| GPIO | Function (`S028R` / `S032C`) | Notes |
+| GPIO | Function (`S028R` / `S032C` / `S3-28C`) | Notes |
 | --- | --- | --- |
-| `21` / `27` | TFT Backlight (`PWM`) | `GPIO 21` on `S028R`, `GPIO 27` on `S032C` (`ledcAttach` after `tft.init()`) |
-| `26` | Onboard Speaker | `tone()` / `noTone()` touch & emergency alarm |
-| `34` | Onboard LDR Light Sensor | `ADC_11db` for auto-brightness |
+| `21` / `27` / `45` | TFT Backlight (`PWM`) | `ledcAttach` after `tft.init()` |
+| `26` *(S028R/S032C)* | Onboard Speaker | Guarded with `#ifdef PIN_CYD_SPEAKER` (omitted on S3 N16R8) |
+| `34` *(S028R/S032C)* | Onboard LDR Light Sensor | Guarded with `#ifdef PIN_CYD_LDR` (GPIO 34 is PSRAM on S3 N16R8) |
 | `25, 39, 32, 33, 36` | `S028R` Touch (`XPT2046` VSPI) | `CLK=25, MISO=39, MOSI=32, CS=33, IRQ=36` |
 | `33, 32, 25, 21` | `S032C` Touch (`GT911` I²C) | `SDA=33, SCL=32, RST=25, INT=21` (`bb_captouch`) |
-| `12, 13, 14, 15, 2` | Onboard TFT (`HSPI`) | `MISO=12, MOSI=13, SCLK=14, CS=15, DC=2` (`ILI9341` / `ST7789`) |
+| `16, 15, 18, 17` | `S3-28C` Touch (`FT6336` I²C) | `SDA=16, SCL=15, RST=18, INT=17` (`bb_captouch`) |
+| `12, 13, 14, 15, 2` | `S028R`/`S032C` TFT (`HSPI`) | `MISO=12, MOSI=13, SCLK=14, CS=15, DC=2` (`ILI9341`/`ST7789`) |
+| `13, 11, 12, 10, 46` | `S3-28C` TFT (`SPI`) | `MISO=13, MOSI=11, SCLK=12, CS=10, DC=46` (`ILI9341` + `invertDisplay(true)`) |
 
 *(For the planned **Switch Top Controller** pinout, see [switch_top_controller/README.md](file:///home/eki/Documents/Projects/HotTub/switch_top_controller/README.md).)*
 

@@ -1,0 +1,16 @@
+{
+  "name": "Hot Tub CYD S3 2.8\" CapTouch (FBBA0125-002)",
+  "version": "HTC_CYD_202612111910",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        { "path": "../firmware/cyd_display_s3_28c/bootloader.bin", "offset": 0 },
+        { "path": "../firmware/cyd_display_s3_28c/partitions.bin", "offset": 32768 },
+        { "path": "../firmware/cyd_display_s3_28c/boot_app0.bin", "offset": 57344 },
+        { "path": "../firmware/cyd_display_s3_28c/firmware.bin", "offset": 65536 }
+      ]
+    }
+  ]
+}

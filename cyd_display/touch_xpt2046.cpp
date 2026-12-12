@@ -1,13 +1,13 @@
 #include "touch_xpt2046.h"
 #include "config.h"
 
-#if defined(BOARD_CYD_32_CAPACITIVE)
+#if defined(BOARD_CYD_32_CAPACITIVE) || defined(BOARD_CYD_S3_28C)
 #include <bb_captouch.h>
 
 static BBCapTouch s_bbct;
 
 void touchInit() {
-  s_bbct.init(GT911_SDA, GT911_SCL, GT911_RST, GT911_INT);
+  s_bbct.init(CAP_TOUCH_SDA, CAP_TOUCH_SCL, CAP_TOUCH_RST, CAP_TOUCH_INT);
   s_bbct.setOrientation(90, 240, 320);
 }
 
