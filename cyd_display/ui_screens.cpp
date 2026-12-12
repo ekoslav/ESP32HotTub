@@ -222,10 +222,14 @@ static void drawSettingsScreen(TFT_eSPI& tft, const CydConfig& cfg, const TubSta
 
   tft.fillRoundRect(6, 4, 54, 28, 5, 0x03BF);
   tft.drawString("BACK", 33, 18, 2);
-  uint16_t almCol = cfg.alarmAudioEnabled ? TFT_DARKGREEN : 0x2124;
-  tft.fillRoundRect(234, 4, 80, 28, 5, almCol);
+  static const char* kVolLabels[] = {"Mute", "1", "2", "3", "4", "Max"};
+  uint8_t vIdx = min<uint8_t>(cfg.speakerVolume, 5);
+  char volLbl[16];
+  snprintf(volLbl, sizeof(volLbl), "Vol: %s", kVolLabels[vIdx]);
+  uint16_t volCol = (vIdx == 0) ? 0x2124 : TFT_DARKGREEN;
+  tft.fillRoundRect(234, 4, 80, 28, 5, volCol);
   tft.drawRoundRect(234, 4, 80, 28, 5, TFT_CYAN);
-  tft.drawString(cfg.alarmAudioEnabled ? "Alm: ON" : "Alm: OFF", 274, 18, 2);
+  tft.drawString(volLbl, 274, 18, 2);
 
   auto btn = [&](int x, int y, int w, int h, const char* lbl, uint16_t bg) {
     tft.fillRoundRect(x, y, w, h, 6, bg);
@@ -346,9 +350,36 @@ static void initDisplayST7789(TFT_eSPI& tft, bool bgr, bool invert) {
 }
 #endif
 
+static uint32_t s_toneEndMs = 0;
+static bool s_toneActive = false;
+
+static void speakerStopTone() {
+  ledcWrite(PIN_CYD_SPEAKER, 0);
+  s_toneActive = false;
+}
+
+static void speakerPlayTone(uint32_t freqHz, uint32_t durationMs, uint8_t volLevel) {
+  static const uint8_t kVolDuty[] = {0, 3, 8, 20, 52, 128};
+  uint8_t duty = kVolDuty[min<uint8_t>(volLevel, 5)];
+  if (duty == 0) {
+    speakerStopTone();
+    return;
+  }
+  ledcChangeFrequency(PIN_CYD_SPEAKER, freqHz, 8);
+  ledcWrite(PIN_CYD_SPEAKER, duty);
+  s_toneEndMs = millis() + durationMs;
+  s_toneActive = true;
+}
+
+static void speakerUpdate(uint32_t nowMs) {
+  if (s_toneActive && static_cast<int32_t>(nowMs - s_toneEndMs) >= 0) {
+    speakerStopTone();
+  }
+}
+
 void uiInit(TFT_eSPI& tft, const CydConfig& cfg) {
-  pinMode(PIN_CYD_SPEAKER, OUTPUT);
-  noTone(PIN_CYD_SPEAKER);
+  ledcAttach(PIN_CYD_SPEAKER, 1400, 8);
+  speakerStopTone();
   analogSetPinAttenuation(PIN_CYD_LDR, ADC_11db);
   tft.init();
 #if defined(BOARD_CYD_32_CAPACITIVE)
@@ -362,8 +393,8 @@ void uiInit(TFT_eSPI& tft, const CydConfig& cfg) {
   s_backlightSleeping = false;
 }
 
-static void playTouchBeep() {
-  tone(PIN_CYD_SPEAKER, 1400, 35);
+static void playTouchBeep(uint8_t volLevel) {
+  speakerPlayTone(1400, 35, volLevel);
 }
 
 static bool hasFaultLockout(const TubStatus& st) {
@@ -484,6 +515,8 @@ void uiDrawCurrentScreen(TFT_eSPI& tft, const CydConfig& cfg, const TubStatus& s
 }
 
 void uiUpdate(uint32_t nowMs, TFT_eSPI& tft, CydConfig& cfg, TubStatus& status) {
+  speakerUpdate(nowMs);
+
   // Handle async WiFi scan completion
   if (s_scanPending) {
     int n = WiFi.scanComplete();
@@ -508,7 +541,7 @@ void uiUpdate(uint32_t nowMs, TFT_eSPI& tft, CydConfig& cfg, TubStatus& status) 
       s_alarmMuted = false;
       s_emergencyDismissed = false;
       s_alarmBeepPhase = 0;
-      noTone(PIN_CYD_SPEAKER);
+      speakerStopTone();
       if (s_screen == CydScreen::EMERGENCY) {
         s_screen = CydScreen::MAIN;
         s_mainStaticDrawn = false;
@@ -537,13 +570,13 @@ void uiUpdate(uint32_t nowMs, TFT_eSPI& tft, CydConfig& cfg, TubStatus& status) 
       drawEmergencyScreen(tft, cfg, status);
     }
 
-    if (cfg.alarmAudioEnabled && !s_alarmMuted) {
+    if (cfg.alarmAudioEnabled && cfg.speakerVolume > 0 && !s_alarmMuted) {
       if (s_alarmBeepPhase == 0 && (s_lastAlarmBeepMs == 0 || nowMs - s_lastAlarmBeepMs >= 4000)) {
-        tone(PIN_CYD_SPEAKER, 2200, 120);
+        speakerPlayTone(2200, 120, cfg.speakerVolume);
         s_lastAlarmBeepMs = nowMs;
         s_alarmBeepPhase = 1;
       } else if (s_alarmBeepPhase == 1 && (nowMs - s_lastAlarmBeepMs >= 200)) {
-        tone(PIN_CYD_SPEAKER, 1800, 150);
+        speakerPlayTone(1800, 150, cfg.speakerVolume);
         s_alarmBeepPhase = 0;
       }
     }
@@ -580,7 +613,7 @@ void uiUpdate(uint32_t nowMs, TFT_eSPI& tft, CydConfig& cfg, TubStatus& status) 
   if (nowMs - s_lastTouchMs < CYD_TOUCH_DEBOUNCE_MS) return;
   s_lastTouchMs = nowMs;
   s_lastActivityMs = nowMs;
-  playTouchBeep();
+  playTouchBeep(cfg.speakerVolume);
 
   // If backlight was asleep, wake screen and consume this tap safely
   if (s_backlightSleeping) {
@@ -670,7 +703,7 @@ void uiUpdate(uint32_t nowMs, TFT_eSPI& tft, CydConfig& cfg, TubStatus& status) 
         if (cfg.alarmAudioEnabled) {
           s_alarmMuted = !s_alarmMuted;
           if (s_alarmMuted) {
-            noTone(PIN_CYD_SPEAKER);
+            speakerStopTone();
             s_alarmBeepPhase = 0;
           }
           s_emergStaticDrawn = false;
@@ -697,10 +730,12 @@ void uiUpdate(uint32_t nowMs, TFT_eSPI& tft, CydConfig& cfg, TubStatus& status) 
       return;
     }
     if (tx >= 230 && ty <= 38) {
-      cfg.alarmAudioEnabled = !cfg.alarmAudioEnabled;
-      if (!cfg.alarmAudioEnabled) {
-        noTone(PIN_CYD_SPEAKER);
+      cfg.speakerVolume = (cfg.speakerVolume + 1) % 6;
+      if (cfg.speakerVolume == 0) {
+        speakerStopTone();
         s_alarmBeepPhase = 0;
+      } else {
+        playTouchBeep(cfg.speakerVolume);
       }
       cydStorageSave(cfg);
       drawSettingsScreen(tft, cfg, status);

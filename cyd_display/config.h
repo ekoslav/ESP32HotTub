@@ -1,6 +1,6 @@
 #pragma once
 
-#define CYD_FIRMWARE_VERSION "HTC_CYD_202612110808"
+#define CYD_FIRMWARE_VERSION "HTC_CYD_202612111910"
 
 // Board Profile Selection (default: ESP32-2432S028R 2.8" Resistive)
 // Build for 3.2" Capacitive with: -DBOARD_CYD_32_CAPACITIVE

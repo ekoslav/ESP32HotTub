@@ -1,6 +1,6 @@
 {
   "name": "Hot Tub CYD 3.2\" CapTouch (ESP32-2432S032C)",
-  "version": "HTC_CYD_202612110808",
+  "version": "HTC_CYD_202612111910",
   "new_install_prompt_erase": true,
   "builds": [
     {

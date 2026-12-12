@@ -42,6 +42,7 @@ void cydStorageLoad(CydConfig& cfg) {
   if (doc["autoBrightness"].is<bool>()) cfg.autoBrightness = doc["autoBrightness"].as<bool>();
   if (doc["nightSleepEnabled"].is<bool>()) cfg.nightSleepEnabled = doc["nightSleepEnabled"].as<bool>();
   if (doc["alarmAudioEnabled"].is<bool>()) cfg.alarmAudioEnabled = doc["alarmAudioEnabled"].as<bool>();
+  if (doc["speakerVolume"].is<int>()) cfg.speakerVolume = constrain(doc["speakerVolume"].as<int>(), 0, 5);
   if (doc["nightTimeoutSec"].is<int>()) cfg.nightTimeoutSec = constrain(doc["nightTimeoutSec"].as<int>(), 10, 600);
   if (doc["nightStartHour"].is<int>()) cfg.nightStartHour = constrain(doc["nightStartHour"].as<int>(), 0, 23);
   if (doc["nightStartMin"].is<int>()) cfg.nightStartMin = constrain(doc["nightStartMin"].as<int>(), 0, 59);
@@ -63,6 +64,7 @@ bool cydStorageSave(const CydConfig& cfg) {
   doc["autoBrightness"] = cfg.autoBrightness;
   doc["nightSleepEnabled"] = cfg.nightSleepEnabled;
   doc["alarmAudioEnabled"] = cfg.alarmAudioEnabled;
+  doc["speakerVolume"] = cfg.speakerVolume;
   doc["nightTimeoutSec"] = cfg.nightTimeoutSec;
   doc["nightStartHour"] = cfg.nightStartHour;
   doc["nightStartMin"] = cfg.nightStartMin;

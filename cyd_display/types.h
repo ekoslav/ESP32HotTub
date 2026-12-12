@@ -88,6 +88,7 @@ struct CydConfig {
   bool autoBrightness = false;
   bool nightSleepEnabled = true;
   bool alarmAudioEnabled = true;
+  uint8_t speakerVolume = 3;  // 0=Mute, 1..4, 5=Max
   uint16_t nightTimeoutSec = 30;
   uint8_t nightStartHour = 20;
   uint8_t nightStartMin = 0;

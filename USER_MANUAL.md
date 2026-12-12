@@ -75,7 +75,7 @@ If the Main Controller cannot connect to your saved WiFi within 30 seconds, it s
 
 ### Settings & Control Screen (on CYD)
 - **BACK** (top-left): Return to Main screen.
-- **Alm: ON / Alm: OFF** (top-right): Enable or disable the CYD emergency piezo audio alarm.
+- **Vol: Mute / 1 / 2 / 3 / 4 / Max** (top-right): Cycles speaker volume across 6 levels (`Mute` to `Max`, saved to flash).
 - **Mode**: Cycles transport between `Serial (Wired)`, `ESP-NOW (Wireless)`, and `WiFi HTTP`.
 - **Night: ON/OFF `<timeout>s`**: Toggles Night Backlight Sleep. When enabled, during Night hours (`nightStart` to `dayStart`), the backlight turns off after the timeout until the screen is touched (or an emergency wakes it).
 - **Eco / Heat / Clear Flt**: Remote toggles for Eco mode, Heater Enable/Disable, and Fault Clear.

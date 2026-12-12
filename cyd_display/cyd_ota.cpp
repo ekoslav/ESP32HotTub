@@ -56,6 +56,8 @@ button{background:#0284c7;color:#fff;border:none;padding:10px 16px;border-radius
   <label>WiFi SSID</label><input id="ssid">
   <label>WiFi Password (leave blank to keep)</label><input id="pwd" type="password" placeholder="********">
   <label>Manual Brightness (10-255)</label><input id="brt" type="number" min="10" max="255">
+  <label>Speaker Volume</label>
+  <select id="vol"><option value="0">Mute</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">Max</option></select>
   <label>Night Sleep Timeout (seconds)</label><input id="nSec" type="number" min="10" max="600">
   <label>Night Start Time (HH:MM)</label><input id="nStart" type="time">
   <label>Day Start Time (HH:MM)</label><input id="dStart" type="time">
@@ -84,6 +86,7 @@ fetch('/api/config').then(r=>r.json()).then(c=>{
   document.getElementById('ch').value = c.espnowChannel||1;
   document.getElementById('ssid').value = c.ssid||'';
   document.getElementById('brt').value = c.brightness||220;
+  document.getElementById('vol').value = String(c.speakerVolume ?? 3);
   document.getElementById('nSec').value = c.nightTimeoutSec||30;
   document.getElementById('nStart').value = pad(c.nightStartHour??20)+':'+pad(c.nightStartMin??0);
   document.getElementById('dStart').value = pad(c.dayStartHour??7)+':'+pad(c.dayStartMin??0);
@@ -104,6 +107,7 @@ function save(){
     ssid: document.getElementById('ssid').value,
     password: document.getElementById('pwd').value,
     brightness: parseInt(document.getElementById('brt').value)||220,
+    speakerVolume: parseInt(document.getElementById('vol').value)??3,
     nightTimeoutSec: parseInt(document.getElementById('nSec').value)||30,
     nightStartHour: nh, nightStartMin: nm,
     dayStartHour: dh, dayStartMin: dm,
@@ -162,6 +166,7 @@ static void startServices() {
     doc["autoBrightness"] = s_cfgPtr->autoBrightness;
     doc["nightSleepEnabled"] = s_cfgPtr->nightSleepEnabled;
     doc["alarmAudioEnabled"] = s_cfgPtr->alarmAudioEnabled;
+    doc["speakerVolume"] = s_cfgPtr->speakerVolume;
     doc["nightTimeoutSec"] = s_cfgPtr->nightTimeoutSec;
     doc["nightStartHour"] = s_cfgPtr->nightStartHour;
     doc["nightStartMin"] = s_cfgPtr->nightStartMin;
@@ -201,6 +206,7 @@ static void startServices() {
       if (doc["autoBrightness"].is<bool>()) s_cfgPtr->autoBrightness = doc["autoBrightness"].as<bool>();
       if (doc["nightSleepEnabled"].is<bool>()) s_cfgPtr->nightSleepEnabled = doc["nightSleepEnabled"].as<bool>();
       if (doc["alarmAudioEnabled"].is<bool>()) s_cfgPtr->alarmAudioEnabled = doc["alarmAudioEnabled"].as<bool>();
+      if (doc["speakerVolume"].is<int>()) s_cfgPtr->speakerVolume = constrain(doc["speakerVolume"].as<int>(), 0, 5);
       if (doc["nightTimeoutSec"].is<int>()) s_cfgPtr->nightTimeoutSec = constrain(doc["nightTimeoutSec"].as<int>(), 10, 600);
       if (doc["nightStartHour"].is<int>()) s_cfgPtr->nightStartHour = constrain(doc["nightStartHour"].as<int>(), 0, 23);
       if (doc["nightStartMin"].is<int>()) s_cfgPtr->nightStartMin = constrain(doc["nightStartMin"].as<int>(), 0, 59);
