@@ -94,7 +94,8 @@ arduino-cli upload --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs -p /dev/t
 | GPIO | Function (`S028R` / `S032C` / `S3-28C`) | Notes |
 | --- | --- | --- |
 | `21` / `27` / `45` | TFT Backlight (`PWM`) | `ledcAttach` after `tft.init()` |
-| `26` *(S028R/S032C)* | Onboard Speaker | Guarded with `#ifdef PIN_CYD_SPEAKER` (omitted on S3 N16R8) |
+| `26` *(S028R/S032C)* | Onboard Speaker (LEDC) | Guarded with `#ifdef PIN_CYD_SPEAKER` (omitted on S3 N16R8) |
+| `1, 4, 5, 7, 8` *(S3-28C)* | ES8311 I²S Audio + Amp | `Audio_EN=1 (LOW)`, `MCK=4`, `SCK=5`, `LRC=7`, `DO=8`, I²C `0x18` |
 | `34` *(S028R/S032C)* | Onboard LDR Light Sensor | Guarded with `#ifdef PIN_CYD_LDR` (GPIO 34 is PSRAM on S3 N16R8) |
 | `25, 39, 32, 33, 36` | `S028R` Touch (`XPT2046` VSPI) | `CLK=25, MISO=39, MOSI=32, CS=33, IRQ=36` |
 | `33, 32, 25, 21` | `S032C` Touch (`GT911` I²C) | `SDA=33, SCL=32, RST=25, INT=21` (`bb_captouch`) |

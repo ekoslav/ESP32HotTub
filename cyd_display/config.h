@@ -17,6 +17,13 @@
   #define CAP_TOUCH_SCL 15
   #define CAP_TOUCH_RST 18
   #define CAP_TOUCH_INT 17
+  // ES8311 I2S Audio Codec + Amp (shared I2C SDA=16, SCL=15, addr=0x18)
+  #define PIN_AUDIO_EN  1   // LOW = Enabled
+  #define PIN_I2S_MCK   4
+  #define PIN_I2S_SCK   5
+  #define PIN_I2S_DO    8
+  #define PIN_I2S_LRC   7
+  #define ES8311_ADDR   0x18
   // Note: GPIO 26..37 are reserved by Flash/Octal PSRAM on S3 N16R8
 #elif defined(BOARD_CYD_32_CAPACITIVE)
   #define CYD_BOARD_NAME "ESP32-2432S032C (3.2\" CapTouch)"

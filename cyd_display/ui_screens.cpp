@@ -4,6 +4,11 @@
 #include "storage.h"
 #include "transport.h"
 #include <WiFi.h>
+#if defined(BOARD_CYD_S3_28C)
+#include <Wire.h>
+#include <ESP_I2S.h>
+#include <math.h>
+#endif
 
 static CydScreen s_screen = CydScreen::MAIN;
 static uint32_t s_lastTouchMs = 0;
@@ -353,9 +358,120 @@ static void initDisplayST7789(TFT_eSPI& tft, bool bgr, bool invert) {
 static uint32_t s_toneEndMs = 0;
 static bool s_toneActive = false;
 
+#if defined(BOARD_CYD_S3_28C)
+static I2SClass s_i2s;
+static bool s_audioReady = false;
+static volatile uint32_t s_s3ToneFreq = 1400;
+static volatile uint32_t s_s3ToneEndMs = 0;
+static volatile uint8_t s_s3ToneVol = 0;
+
+static void es8311WriteReg(uint8_t reg, uint8_t val) {
+  Wire.beginTransmission(ES8311_ADDR);
+  Wire.write(reg);
+  Wire.write(val);
+  Wire.endTransmission();
+}
+
+static void audioS3Task(void* arg) {
+  (void)arg;
+  static constexpr uint32_t SAMPLE_RATE = 16000;
+  static constexpr size_t FRAMES = 128;
+  int16_t buf[FRAMES * 2];
+  float phase = 0.0f;
+  static const int16_t kAmpTable[] = {0, 400, 1200, 3200, 8000, 18000};
+
+  for (;;) {
+    uint32_t nowMs = millis();
+    uint8_t vol = s_s3ToneVol;
+    if (s_audioReady && vol > 0 && static_cast<int32_t>(s_s3ToneEndMs - nowMs) > 0) {
+      int16_t amp = kAmpTable[min<uint8_t>(vol, 5)];
+      float step = 2.0f * 3.14159265f * static_cast<float>(s_s3ToneFreq) / static_cast<float>(SAMPLE_RATE);
+      for (size_t i = 0; i < FRAMES; i++) {
+        int16_t s = static_cast<int16_t>(sinf(phase) * amp);
+        buf[i * 2] = s;
+        buf[i * 2 + 1] = s;
+        phase += step;
+        if (phase >= 2.0f * 3.14159265f) phase -= 2.0f * 3.14159265f;
+      }
+      s_i2s.write(reinterpret_cast<const uint8_t*>(buf), sizeof(buf));
+    } else {
+      phase = 0.0f;
+      memset(buf, 0, sizeof(buf));
+      s_i2s.write(reinterpret_cast<const uint8_t*>(buf), sizeof(buf));
+    }
+  }
+}
+
+static void audioS3Init() {
+  pinMode(PIN_AUDIO_EN, OUTPUT);
+  digitalWrite(PIN_AUDIO_EN, LOW);  // Enable onboard audio amp (active LOW)
+
+  s_i2s.setPins(PIN_I2S_SCK, PIN_I2S_LRC, PIN_I2S_DO, -1, PIN_I2S_MCK);
+  if (!s_i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
+    Serial.println("[AUDIO] I2S begin failed");
+    return;
+  }
+
+  Wire.begin(CAP_TOUCH_SDA, CAP_TOUCH_SCL);
+  Serial.print("[AUDIO] I2C devices:");
+  for (uint8_t addr = 1; addr < 127; addr++) {
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() == 0) Serial.printf(" 0x%02X", addr);
+  }
+  Serial.println();
+
+  Wire.beginTransmission(ES8311_ADDR);
+  uint8_t err = Wire.endTransmission();
+  if (err != 0) {
+    Serial.printf("[AUDIO] ES8311 not found at 0x%02X (err=%u)\n", ES8311_ADDR, err);
+    return;
+  }
+  Serial.println("[AUDIO] ES8311 found, initializing...");
+
+  es8311WriteReg(0x00, 0x1F);
+  delay(20);
+  es8311WriteReg(0x00, 0x00);
+  es8311WriteReg(0x00, 0x80);
+  es8311WriteReg(0x01, 0x3F);
+  es8311WriteReg(0x02, 0x00);
+  es8311WriteReg(0x03, 0x10);
+  es8311WriteReg(0x04, 0x10);
+  es8311WriteReg(0x05, 0x00);
+  es8311WriteReg(0x06, 0x07);
+  es8311WriteReg(0x07, 0x00);
+  es8311WriteReg(0x08, 0xFF);
+  es8311WriteReg(0x09, 0x0C);
+  es8311WriteReg(0x0A, 0x0C);
+  es8311WriteReg(0x0B, 0x00);
+  es8311WriteReg(0x0C, 0x00);
+  es8311WriteReg(0x0D, 0x01);
+  es8311WriteReg(0x0E, 0x02);
+  es8311WriteReg(0x0F, 0x00);
+  es8311WriteReg(0x10, 0x1F);
+  es8311WriteReg(0x11, 0x7F);
+  es8311WriteReg(0x12, 0x00);
+  es8311WriteReg(0x13, 0x10);
+  es8311WriteReg(0x14, 0x1A);
+  es8311WriteReg(0x16, 0x24);
+  es8311WriteReg(0x17, 0xC8);
+  es8311WriteReg(0x1B, 0x0A);
+  es8311WriteReg(0x1C, 0x6A);
+  es8311WriteReg(0x31, 0x00);
+  es8311WriteReg(0x32, 0xBF);
+  es8311WriteReg(0x37, 0x08);
+  es8311WriteReg(0x44, 0x58);
+
+  s_audioReady = true;
+  Serial.println("[AUDIO] ES8311 ready");
+  xTaskCreatePinnedToCore(audioS3Task, "cyd_s3_audio", 3072, nullptr, 1, nullptr, 0);
+}
+#endif
+
 static void speakerStopTone() {
 #ifdef PIN_CYD_SPEAKER
   ledcWrite(PIN_CYD_SPEAKER, 0);
+#elif defined(BOARD_CYD_S3_28C)
+  s_s3ToneVol = 0;
 #endif
   s_toneActive = false;
 }
@@ -371,6 +487,15 @@ static void speakerPlayTone(uint32_t freqHz, uint32_t durationMs, uint8_t volLev
   ledcChangeFrequency(PIN_CYD_SPEAKER, freqHz, 8);
   ledcWrite(PIN_CYD_SPEAKER, duty);
   s_toneEndMs = millis() + durationMs;
+  s_toneActive = true;
+#elif defined(BOARD_CYD_S3_28C)
+  if (volLevel == 0 || !s_audioReady) {
+    speakerStopTone();
+    return;
+  }
+  s_s3ToneFreq = freqHz;
+  s_s3ToneEndMs = millis() + durationMs;
+  s_s3ToneVol = volLevel;
   s_toneActive = true;
 #else
   (void)freqHz; (void)durationMs; (void)volLevel;
@@ -399,6 +524,9 @@ void uiInit(TFT_eSPI& tft, const CydConfig& cfg) {
 #endif
   ledcAttach(PIN_TFT_BL, 5000, 8);  // Must be AFTER tft.init() so TFT_eSPI doesn't overwrite BL pin matrix
   touchInit();
+#if defined(BOARD_CYD_S3_28C)
+  audioS3Init();
+#endif
   uiApplyRotationAndBrightness(tft, cfg);
   s_screen = CydScreen::MAIN;
   s_lastActivityMs = millis();
